@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- タブ用のアイコン：30歳までの進み具合を表す輪 -->
+  <rect width="64" height="64" rx="14" fill="#F76707"/>
+  <circle cx="32" cy="32" r="19" fill="none" stroke="#fff" stroke-opacity="0.35" stroke-width="9"/>
+  <circle cx="32" cy="32" r="19" fill="none" stroke="#fff" stroke-width="9" stroke-dasharray="100 120" transform="rotate(-90 32 32)"/>
+</svg>
