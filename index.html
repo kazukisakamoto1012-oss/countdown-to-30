@@ -1,6 +1,13 @@
 <!doctype html>
 <html lang="ja">
 <head>
+  <!-- Google Tag Manager -->
+  <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-KZQXVZZ4');</script>
+    <!-- End Google Tag Manager -->  
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>30歳まであと何日</title>
@@ -91,8 +98,7 @@
 
     /* タブ */
     .tabs {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      display: flex;
       gap: 4px;
       padding: 4px;
       margin-bottom: 32px;
@@ -100,11 +106,16 @@
       border-radius: 12px;
     }
     .tab {
+      flex: 1 1 auto; /* 文字数に合わせて幅を変える（「やりたいこと」だけ広くなる） */
       background: none;
       color: var(--muted);
       font-weight: 600;
-      padding: 10px 0;
+      padding: 10px 6px;
       border-radius: 9px;
+      white-space: nowrap;
+    }
+    @media (max-width: 400px) {
+      .tab { font-size: 14px; padding: 10px 4px; }
     }
     .tab[aria-selected="true"] {
       background: var(--card);
@@ -260,6 +271,37 @@
     .actions { display: flex; gap: 8px; margin-top: 24px; }
     .actions button { flex: 1; margin: 0; }
     .secondary { background: var(--track); color: var(--text); font-weight: 600; }
+    select {
+      width: 100%;
+      font-size: 16px;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    /* やりたいこと */
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .chip-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .chip-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .chip { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--track); font-size: 12px; margin-right: 6px; }
+    .wish { align-items: flex-start; }
+    .wish .check { margin-top: 2px; }
+    .wish-memo { margin: 8px 0 0; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
+    .wish-memo a { color: var(--accent); }
+    .wish-actions { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: 13px; }
+    .wish-actions a { color: var(--accent); font-weight: 600; text-decoration: none; }
+    .wish-actions .link { font-size: 13px; }
+    #wishMemo { min-height: 100px; }
 
     /* ログイン */
     .login { text-align: center; padding-top: 64px; }
@@ -315,6 +357,10 @@
   </style>
 </head>
 <body>
+  <!-- Google Tag Manager (noscript) -->
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KZQXVZZ4"
+    height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+    <!-- End Google Tag Manager (noscript) -->  
   <main>
     <!-- 読み込み中 -->
     <p class="status" id="loading">読み込み中…</p>
@@ -344,6 +390,7 @@
       <button class="tab" role="tab" data-tab="goals" aria-selected="false">目標</button>
       <button class="tab" role="tab" data-tab="habits" aria-selected="false">習慣</button>
       <button class="tab" role="tab" data-tab="diary" aria-selected="false">日記</button>
+      <button class="tab" role="tab" data-tab="wishes" aria-selected="false">やりたいこと</button>
     </nav>
 
     <!-- 命日 -->
@@ -424,6 +471,20 @@
       <div class="card empty" id="habitEmpty"><p>右上の＋から習慣を追加しましょう</p></div>
     </div>
 
+    <!-- やりたいこと -->
+    <div class="panel" data-panel="wishes" hidden>
+      <div class="panel-head">
+        <div>
+          <h1>やりたいこと</h1>
+          <p class="sub">いつかやりたいことを、ここにためておく。</p>
+        </div>
+        <button class="add-btn" id="addWish" aria-label="やりたいことを追加">＋</button>
+      </div>
+      <div class="chips" id="wishFilter"></div>
+      <div class="list" id="wishList"></div>
+      <div class="card empty" id="wishEmpty"><p>右上の＋から、やりたいことを追加しましょう</p></div>
+    </div>
+
     <!-- 日記 -->
     <div class="panel" data-panel="diary" hidden>
       <h1>日記</h1>
@@ -497,6 +558,30 @@
     </form>
   </dialog>
 
+  <!-- やりたいことを追加・編集 -->
+  <dialog id="wishDialog">
+    <form id="wishForm">
+      <h2 id="wishDialogTitle">やりたいことを追加</h2>
+      <input type="hidden" id="wishId">
+      <div class="field">
+        <label for="wishTitle">やりたいこと</label>
+        <input type="text" id="wishTitle" maxlength="80" placeholder="例：Python で家計簿を自動化してみる" required>
+      </div>
+      <div class="field">
+        <label for="wishCategory">カテゴリ</label>
+        <select id="wishCategory"></select>
+      </div>
+      <div class="field">
+        <label for="wishMemo">メモ（任意）</label>
+        <textarea id="wishMemo" maxlength="1000" placeholder="URL や、だれとやりたいか など"></textarea>
+      </div>
+      <div class="actions">
+        <button type="button" class="secondary" data-close>キャンセル</button>
+        <button type="submit" class="primary" id="wishSubmit">追加</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- 習慣を追加 -->
   <dialog id="habitDialog">
     <form id="habitForm">
@@ -533,7 +618,7 @@
     const $ = (id) => document.getElementById(id);
 
     // ログイン中のユーザーと、データベースから読み込んだデータ
-    const state = { user: null, birthday: null, goals: [], habits: [], diaries: [] };
+    const state = { user: null, birthday: null, goals: [], habits: [], diaries: [], wishes: [] };
 
     let toastTimer;
     function toast(message) {
@@ -852,6 +937,138 @@
         state.habits.push({ ...data, doneDates: [] });
         renderHabits();
       });
+    });
+
+    // ===== やりたいこと =====
+    const WISH_CATEGORIES = ["学びたい", "試したい", "行きたい", "観たい・読みたい", "その他"];
+    let wishFilter = "すべて";
+
+    $("wishCategory").innerHTML = WISH_CATEGORIES.map((c) => `<option>${c}</option>`).join("");
+
+    // メモの中の URL を、押せるリンクにする（先に escapeHTML で消毒してから）
+    const linkify = (text) =>
+      escapeHTML(text).replace(/https?:\/\/[^\s<]+/g, (url) => `<a href="${url}" target="_blank" rel="noopener">${url}</a>`);
+
+    // Google カレンダーの「予定を作成」画面を、名前とメモを入れた状態で開く URL
+    function calendarUrl(w) {
+      const params = new URLSearchParams({ action: "TEMPLATE", text: w.title, details: w.memo || "" });
+      return `https://calendar.google.com/calendar/render?${params}`;
+    }
+
+    function renderWishes() {
+      // 絞り込みボタン（カテゴリごとの件数付き）
+      const open = state.wishes.filter((w) => !w.done);
+      const count = (c) => open.filter((w) => w.category === c).length;
+      $("wishFilter").innerHTML = ["すべて", ...WISH_CATEGORIES]
+        .map((c) => {
+          const n = c === "すべて" ? open.length : count(c);
+          return `<button class="chip-btn" data-filter="${c}" aria-pressed="${c === wishFilter}">${c} ${n}</button>`;
+        })
+        .join("");
+      $("wishFilter").hidden = state.wishes.length === 0;
+
+      // まだのものは新しい順、やったものは下にまとめる
+      const shown = state.wishes
+        .filter((w) => wishFilter === "すべて" || w.category === wishFilter)
+        .sort((a, b) => {
+          if (a.done !== b.done) return a.done ? 1 : -1;
+          return a.done ? (a.done_at < b.done_at ? 1 : -1) : a.created_at < b.created_at ? 1 : -1;
+        });
+
+      $("wishList").innerHTML = shown
+        .map((w) => {
+          const doneDate = w.done_at ? new Date(w.done_at).toLocaleDateString("ja-JP") : "";
+          return `
+          <div class="card item wish${w.done ? " done" : ""}">
+            <button class="check${w.done ? " on" : ""}" data-action="toggle" data-id="${w.id}" aria-label="やったにする">${w.done ? "✓" : ""}</button>
+            <div class="item-body">
+              <p class="item-title">${escapeHTML(w.title)}</p>
+              <p class="item-meta"><span class="chip">${w.category}</span>${w.done ? `やった！ ${doneDate}` : ""}</p>
+              ${w.memo ? `<p class="wish-memo">${linkify(w.memo)}</p>` : ""}
+              <div class="wish-actions">
+                ${w.done ? "" : `<a href="${escapeHTML(calendarUrl(w))}" target="_blank" rel="noopener">📅 予定にする</a>`}
+                <button class="link" data-action="edit" data-id="${w.id}">編集</button>
+              </div>
+            </div>
+            <button class="del" data-action="delete" data-id="${w.id}" aria-label="削除">×</button>
+          </div>`;
+        })
+        .join("");
+
+      $("wishEmpty").hidden = shown.length > 0;
+      $("wishEmpty").querySelector("p").textContent = state.wishes.length
+        ? "このカテゴリには、まだありません"
+        : "右上の＋から、やりたいことを追加しましょう";
+    }
+
+    $("wishFilter").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-filter]");
+      if (!btn) return;
+      wishFilter = btn.dataset.filter;
+      renderWishes();
+    });
+
+    // 追加と編集で同じ入力画面を使う
+    function openWishDialog(wish) {
+      $("wishForm").reset();
+      $("wishId").value = wish ? wish.id : "";
+      $("wishTitle").value = wish ? wish.title : "";
+      $("wishCategory").value = wish ? wish.category : wishFilter !== "すべて" ? wishFilter : WISH_CATEGORIES[0];
+      $("wishMemo").value = wish ? wish.memo : "";
+      $("wishDialogTitle").textContent = wish ? "やりたいことを編集" : "やりたいことを追加";
+      $("wishSubmit").textContent = wish ? "保存" : "追加";
+      $("wishDialog").showModal();
+      $("wishTitle").focus();
+    }
+    $("addWish").addEventListener("click", () => openWishDialog(null));
+
+    $("wishForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const title = $("wishTitle").value.trim();
+      if (!title) return;
+      const values = { title, category: $("wishCategory").value, memo: $("wishMemo").value.trim() };
+      const id = $("wishId").value;
+      submitWith($("wishForm"), async () => {
+        const columns = "id, title, category, memo, done, done_at, created_at";
+        const { data, error } = id
+          ? await db.from("wishes").update(values).eq("id", id).select(columns).single()
+          : await db.from("wishes").insert(values).select(columns).single();
+        if (error) throw error;
+        state.wishes = id ? state.wishes.map((w) => (w.id === id ? data : w)) : [data, ...state.wishes];
+        renderWishes();
+      });
+    });
+
+    $("wishList").addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-action]");
+      if (!btn) return;
+      const wish = state.wishes.find((w) => w.id === btn.dataset.id);
+      if (!wish) return;
+
+      if (btn.dataset.action === "edit") {
+        openWishDialog(wish);
+      } else if (btn.dataset.action === "toggle") {
+        const before = { done: wish.done, done_at: wish.done_at };
+        wish.done = !wish.done;
+        wish.done_at = wish.done ? new Date().toISOString() : null;
+        renderWishes();
+        const { error } = await db.from("wishes").update({ done: wish.done, done_at: wish.done_at }).eq("id", wish.id);
+        if (error) {
+          Object.assign(wish, before);
+          renderWishes();
+          toast(SAVE_ERROR);
+        }
+      } else if (btn.dataset.action === "delete" && confirm(`「${wish.title}」を削除しますか？`)) {
+        const before = state.wishes;
+        state.wishes = state.wishes.filter((w) => w.id !== wish.id);
+        renderWishes();
+        const { error } = await db.from("wishes").delete().eq("id", wish.id);
+        if (error) {
+          state.wishes = before;
+          renderWishes();
+          toast(SAVE_ERROR);
+        }
+      }
     });
 
     // ===== 日記 =====
@@ -1247,14 +1464,15 @@
     }
 
     async function loadAll() {
-      const [profile, goals, habits, logs, diaries] = await Promise.all([
+      const [profile, goals, habits, logs, diaries, wishes] = await Promise.all([
         db.from("profiles").select("birthday").maybeSingle(),
         db.from("goals").select("id, title, deadline, done").order("created_at"),
         db.from("habits").select("id, title").order("created_at"),
         fetchAll("habit_logs", "habit_id, done_on", "done_on"),
         fetchAll("diaries", "id, entry_date, body", "entry_date", false),
+        db.from("wishes").select("id, title, category, memo, done, done_at, created_at").order("created_at", { ascending: false }),
       ]);
-      const error = profile.error || goals.error || habits.error;
+      const error = profile.error || goals.error || habits.error || wishes.error;
       if (error) throw error;
 
       state.birthday = profile.data ? profile.data.birthday : null;
@@ -1264,6 +1482,7 @@
         doneDates: logs.filter((l) => l.habit_id === h.id).map((l) => l.done_on),
       }));
       state.diaries = diaries;
+      state.wishes = wishes.data;
     }
 
     function renderAll() {
@@ -1271,6 +1490,7 @@
       renderGoals();
       renderHabits();
       renderDiary();
+      renderWishes();
     }
 
     // ===== ログイン =====
@@ -1320,7 +1540,7 @@
 
     $("logout").addEventListener("click", async () => {
       await db.auth.signOut();
-      Object.assign(state, { user: null, birthday: null, goals: [], habits: [], diaries: [] });
+      Object.assign(state, { user: null, birthday: null, goals: [], habits: [], diaries: [], wishes: [] });
       diaryLoadedDate = null;
       diaryDirty = false;
       Object.assign(google, { status: "unknown", docUrl: null, syncing: false, done: false });
