@@ -1163,6 +1163,24 @@
       }
     }
 
+    editor.addEventListener("focus", () => {
+      if (editor.value !== DIARY_TEMPLATE) return;
+      const firstItem = DIARY_TEMPLATE.indexOf("- ") + 2;
+      setTimeout(() => editor.setSelectionRange(firstItem, firstItem), 0);
+    });
+
+    // 保存する前に、何も書かなかった「- 」だけの行を消す
+    function cleanDiaryBody(text) {
+      return text
+        .split("\n")
+        .filter((line) => !/^\s*-\s*(\[ \]\s*)?$/.test(line))
+        .join("\n")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
+    }
+    // 見出し（## 〜）と空行しかない ＝ まだ何も書いていない
+    const isOnlyHeadings = (text) => text.split("\n").every((line) => !line.trim() || /^#{1,3}\s/.test(line));
+
     const MD_ACTIONS = {
       bold: () => wrapSelection("**", "太字"),
       heading: () => toggleLinePrefix("## "),
@@ -1208,7 +1226,7 @@
     function loadDiaryEditor(date) {
       const entry = findDiary(date);
       $("diaryDate").value = date;
-      $("diaryBody").value = entry ? entry.body : "";
+      $("diaryBody").value = entry ? entry.body : DIARY_TEMPLATE; // まだ書いていない日はテンプレートから始める
       diaryLoadedDate = date;
       diaryDirty = false;
       setDiaryMode("write");
@@ -1269,8 +1287,8 @@
     });
 
     $("diarySave").addEventListener("click", async () => {
-      const body = $("diaryBody").value.trim();
-      if (!body) {
+      const body = cleanDiaryBody($("diaryBody").value);
+      if (!body || isOnlyHeadings(body)) {
         toast("日記を入力してください");
         return;
       }
@@ -1291,6 +1309,8 @@
       }
       state.diaries = [data, ...state.diaries.filter((x) => x.entry_date !== data.entry_date)]
         .sort((a, b) => (a.entry_date < b.entry_date ? 1 : -1));
+      $("diaryBody").value = data.body; // 空の「- 」を消した内容に入れ替える
+      autoGrow();
       diaryDirty = false;
       updateDiaryStatus();
       renderDiary();
