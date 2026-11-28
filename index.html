@@ -223,7 +223,8 @@
     .md-toolbar .b { font-weight: 800; }
     .md-hint { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
     .md-hint code { font-family: ui-monospace, Menlo, monospace; font-size: 11px; background: var(--track); padding: 1px 5px; border-radius: 4px; white-space: nowrap; }
-    #diaryPreview { min-height: 180px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
+    #diaryBody { min-height: 260px; resize: none; overflow: hidden; }
+    #diaryPreview { min-height: 260px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
 
     /* マークダウンの表示 */
     .md { overflow-wrap: anywhere; line-height: 1.75; }
@@ -515,6 +516,7 @@
             <button data-md="list" title="箇条書き">• リスト</button>
             <button data-md="check" title="チェックボックス">☑</button>
             <button data-md="quote" title="引用">❝</button>
+            <button data-md="template" title="よかったこと／学んだこと／明日やること の見出しを入れる">テンプレート</button>
           </div>
         </div>
         <textarea id="diaryBody" maxlength="5000" placeholder="今日はどんな一日でしたか？"></textarea>
@@ -1099,6 +1101,7 @@
       $("diaryPreview").hidden = !preview;
       $("mdToolbar").hidden = preview;
       $("mdHint").hidden = preview;
+      if (!preview) autoGrow();
       if (preview) {
         const text = $("diaryBody").value.trim();
         $("diaryPreview").innerHTML = text ? renderMarkdown(text) : '<p style="color: var(--muted)">まだ何も書いていません</p>';
@@ -1106,6 +1109,16 @@
     }
     // ----- マークダウン入力の補助 -----
     const editor = $("diaryBody");
+
+    // 書いた量に合わせて入力欄の高さを変える（中でスクロールしなくて済むように）
+    function autoGrow() {
+      if (editor.hidden) return;
+      const y = window.scrollY; // 高さを測り直す一瞬で画面が跳ねないよう、位置を覚えておく
+      editor.style.height = "auto";
+      editor.style.height = `${editor.scrollHeight + 2}px`; // +2 は上下の枠線の分
+      window.scrollTo(0, y);
+    }
+    window.addEventListener("resize", autoGrow);
 
     // 選んでいる範囲を text に置き換える。execCommand を使うと Cmd + Z で元に戻せる
     function replaceRange(start, end, text, selectFrom, selectTo) {
@@ -1137,12 +1150,26 @@
       replaceRange(lineStart, lineEnd, next, next.length, next.length);
     }
 
+    // テンプレート：空なら全体に、書きかけなら最後に追加して、最初の「- 」の後ろにカーソルを置く
+    const DIARY_TEMPLATE = "## よかったこと\n- \n\n## 学んだこと\n- \n\n## 明日やること\n- ";
+    function insertTemplate() {
+      const firstItem = DIARY_TEMPLATE.indexOf("- ") + 2;
+      const value = editor.value;
+      if (!value.trim()) {
+        replaceRange(0, value.length, DIARY_TEMPLATE, firstItem, firstItem);
+      } else {
+        const gap = value.endsWith("\n\n") ? "" : value.endsWith("\n") ? "\n" : "\n\n";
+        replaceRange(value.length, value.length, gap + DIARY_TEMPLATE, gap.length + firstItem, gap.length + firstItem);
+      }
+    }
+
     const MD_ACTIONS = {
       bold: () => wrapSelection("**", "太字"),
       heading: () => toggleLinePrefix("## "),
       list: () => toggleLinePrefix("- "),
       check: () => toggleLinePrefix("- [ ] "),
       quote: () => toggleLinePrefix("> "),
+      template: insertTemplate,
     };
     $("mdToolbar").addEventListener("click", (e) => {
       const btn = e.target.closest("[data-md]");
@@ -1222,6 +1249,7 @@
     }
 
     $("diaryBody").addEventListener("input", () => {
+      autoGrow();
       diaryDirty = true;
       updateDiaryStatus();
     });
